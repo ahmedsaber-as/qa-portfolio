@@ -1,0 +1,458 @@
+{
+  "info": {
+    "name": "Booking API QA Training - lifecycle and negative tests",
+    "description": "Import into Postman; start api_demo.py locally, then run in order. Intentional date-order defect produces a failed assertion; execution-results.csv is the separate Python HTTP verification record.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8000"
+    },
+    {
+      "key": "demoToken",
+      "value": "training-demo-token"
+    },
+    {
+      "key": "bookingId",
+      "value": ""
+    },
+    {
+      "key": "invalidBookingId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "API-01 - Health check",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/health",
+        "description": "API-01: Expected HTTP 200. Local practice fixture only."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP status is 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Service is healthy\", () => pm.expect(pm.response.json().status).to.eql(\"ok\"));"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "API-02 - Create valid booking",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/bookings",
+        "description": "API-02: Expected HTTP 201. Local practice fixture only.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"firstName\": \"QA\",\n  \"lastName\": \"Sample\",\n  \"checkIn\": \"2027-01-10\",\n  \"checkOut\": \"2027-01-12\",\n  \"guests\": 2,\n  \"totalPrice\": 500,\n  \"depositPaid\": false\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP status is 201\", () => pm.response.to.have.status(201));",
+              "const b=pm.response.json();",
+              "pm.test(\"Booking ID is positive integer\", () => {pm.expect(b.id).to.be.a(\"number\"); pm.expect(Number.isInteger(b.id)&&b.id>0).to.be.true;});",
+              "const expected={\"firstName\": \"QA\", \"lastName\": \"Sample\", \"checkIn\": \"2027-01-10\", \"checkOut\": \"2027-01-12\", \"guests\": 2, \"totalPrice\": 500, \"depositPaid\": false};",
+              "pm.test(\"All payload fields match\", () => {for (const k in expected) pm.expect(b[k],k).to.eql(expected[k]);});",
+              "if(pm.response.code===201&&b.id) pm.collectionVariables.set(\"bookingId\", b.id); else pm.collectionVariables.unset(\"bookingId\");"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "API-03 - Get booking",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/bookings/{{bookingId}}",
+        "description": "API-03: Expected HTTP 200. Local practice fixture only."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP status is 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Correct booking\", () => {const b=pm.response.json();pm.expect(b.id).to.eql(Number(pm.collectionVariables.get(\"bookingId\")));pm.expect(b.guests).to.eql(2);});"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "API-04 - Reject unauthenticated update",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/bookings/{{bookingId}}",
+        "description": "API-04: Expected HTTP 401. Local practice fixture only.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"depositPaid\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP status is 401\", () => pm.response.to.have.status(401));",
+              "pm.test(\"Authorization failure\", () => pm.expect(pm.response.json().error).to.eql(\"Unauthorized\"));"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "API-05 - Update deposit",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{demoToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/bookings/{{bookingId}}",
+        "description": "API-05: Expected HTTP 200. Local practice fixture only.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"depositPaid\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP status is 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Deposit updated\", () => pm.expect(pm.response.json().depositPaid).to.eql(true));"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "API-06 - Reject zero guests",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/bookings",
+        "description": "API-06: Expected HTTP 400. Local practice fixture only.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"firstName\": \"QA\",\n  \"lastName\": \"Sample\",\n  \"checkIn\": \"2027-01-10\",\n  \"checkOut\": \"2027-01-12\",\n  \"guests\": 0,\n  \"totalPrice\": 500,\n  \"depositPaid\": false\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP status is 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"Guest error\", () => pm.expect(pm.response.json().error).to.include(\"guests\"));"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "API-07 - Reject blank name",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/bookings",
+        "description": "API-07: Expected HTTP 400. Local practice fixture only.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"firstName\": \"\",\n  \"lastName\": \"Sample\",\n  \"checkIn\": \"2027-01-10\",\n  \"checkOut\": \"2027-01-12\",\n  \"guests\": 2,\n  \"totalPrice\": 500,\n  \"depositPaid\": false\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP status is 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"Name error\", () => pm.expect(pm.response.json().error).to.include(\"firstName\"));"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "API-08 - Reject reverse date order (seeded expected failure)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/bookings",
+        "description": "API-08: Expected HTTP 400. Local practice fixture only.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"firstName\": \"QA\",\n  \"lastName\": \"Sample\",\n  \"checkIn\": \"2027-01-10\",\n  \"checkOut\": \"2027-01-09\",\n  \"guests\": 2,\n  \"totalPrice\": 500,\n  \"depositPaid\": false\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP status is 400\", () => pm.response.to.have.status(400));",
+              "pm.collectionVariables.unset(\"invalidBookingId\");",
+              "if(pm.response.code===201){const b=pm.response.json(); if(b.id) pm.collectionVariables.set(\"invalidBookingId\",b.id);}",
+              "pm.test(\"No ID is assigned to invalid date range\", () => pm.expect(pm.response.json()).not.to.have.property(\"id\"));"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "API-09 - Clean up invalid booking",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{demoToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/bookings/{{invalidBookingId}}",
+        "description": "API-09: Expected HTTP 204. Local practice fixture only."
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if(!pm.collectionVariables.get(\"invalidBookingId\")) pm.execution.skipRequest();"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP status is 204\", () => pm.response.to.have.status(204));",
+              "pm.test(\"Response body empty\", () => pm.expect(pm.response.text()).to.eql(\"\"));",
+              "pm.collectionVariables.unset(\"invalidBookingId\");"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "API-10 - Delete booking",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{demoToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/bookings/{{bookingId}}",
+        "description": "API-10: Expected HTTP 204. Local practice fixture only."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP status is 204\", () => pm.response.to.have.status(204));",
+              "pm.test(\"Response body empty\", () => pm.expect(pm.response.text()).to.eql(\"\"));"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "API-11 - Get deleted booking",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/bookings/{{bookingId}}",
+        "description": "API-11: Expected HTTP 404. Local practice fixture only."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP status is 404\", () => pm.response.to.have.status(404));",
+              "pm.test(\"No longer exists\", () => pm.expect(pm.response.json().error).to.eql(\"Booking not found\"));",
+              "pm.collectionVariables.unset(\"bookingId\");"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "API-12 - Verify cleanup",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/bookings",
+        "description": "API-12: Expected HTTP 200. Local practice fixture only."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP status is 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"No bookings remain in fresh fixture\", () => pm.expect(pm.response.json().bookings).to.be.an(\"array\").that.is.empty);"
+            ]
+          }
+        }
+      ],
+      "response": []
+    }
+  ]
+}

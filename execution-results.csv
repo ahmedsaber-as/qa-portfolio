@@ -1,0 +1,13 @@
+﻿ID,Scenario,Method,Path,Expected HTTP,Expected assertions,Actual HTTP,Actual response,Result
+API-01,Health check,GET,/health,200,status=ok,200,"{""status"": ""ok""}",PASS
+API-02,Create valid booking,POST,/bookings,201,ID + all payload fields round-trip,201,"{""id"": 1, ""firstName"": ""QA"", ""lastName"": ""Sample"", ""checkIn"": ""2027-01-10"", ""checkOut"": ""2027-01-12"", ""guests"": 2, ""totalPrice"": 500, ""depositPaid"": false}",PASS
+API-03,Retrieve created booking,GET,/bookings/1,200,matching ID and guests,200,"{""id"": 1, ""firstName"": ""QA"", ""lastName"": ""Sample"", ""checkIn"": ""2027-01-10"", ""checkOut"": ""2027-01-12"", ""guests"": 2, ""totalPrice"": 500, ""depositPaid"": false}",PASS
+API-04,Update without authorization,PATCH,/bookings/1,401,Unauthorized error,401,"{""error"": ""Unauthorized""}",PASS
+API-05,Update deposit with authorization,PATCH,/bookings/1,200,depositPaid=true,200,"{""id"": 1, ""firstName"": ""QA"", ""lastName"": ""Sample"", ""checkIn"": ""2027-01-10"", ""checkOut"": ""2027-01-12"", ""guests"": 2, ""totalPrice"": 500, ""depositPaid"": true}",PASS
+API-06,Reject zero guests,POST,/bookings,400,guest validation error,400,"{""error"": ""guests must be 1-4""}",PASS
+API-07,Reject absent first name,POST,/bookings,400,first name validation error,400,"{""error"": ""firstName is required""}",PASS
+API-08,Reject checkout earlier than checkin,POST,/bookings,400,date-order validation; must not create record,201,"{""id"": 2, ""firstName"": ""QA"", ""lastName"": ""Sample"", ""checkIn"": ""2027-01-10"", ""checkOut"": ""2027-01-09"", ""guests"": 2, ""totalPrice"": 500, ""depositPaid"": false}",FAIL
+API-09,Clean up invalid test record,DELETE,/bookings/2,204,empty body,204,(empty body),PASS
+API-10,Delete original booking,DELETE,/bookings/1,204,empty body,204,(empty body),PASS
+API-11,Deleted booking is absent,GET,/bookings/1,404,not found error,404,"{""error"": ""Booking not found""}",PASS
+API-12,List empty after cleanup,GET,/bookings,200,no remaining records,200,"{""bookings"": []}",PASS

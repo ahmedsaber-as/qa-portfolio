@@ -1,0 +1,20 @@
+﻿TC ID,Scenario,Priority,Steps,Expected result,Observed result (2026-12-27),Status
+WEB-01,Smoke / catalogue,High,Open the public homepage in a clean browser.,"Homepage, catalogue and service sections load; first page contains up to 24 cards.","Page loaded, 452 available items, 24 cards, page 1/19.",PASS
+WEB-02,Search by exact Arabic name,High,Search روتو ازرق.,Only the matching product appears with current snapshot price.,"One result: روتو ازرق, EGP 5.",PASS
+WEB-03,Image load,Medium,Search روتو ازرق; inspect the product thumbnail.,Product image displays and is not broken.,Image loaded; natural width 675 px.,PASS
+WEB-04,Arabic normalization,High,Search for روتو أزرق with leading/trailing spaces.,Same relevant product despite hamza and extra spaces.,One matching product was returned.,PASS
+WEB-05,Search no matches,Medium,Search ZZZ-NONEXISTENT-9876.,No cards; clear helpful empty-state message.,0 items and Arabic guidance to try another name or disable availability filter.,PASS
+WEB-06,Clear search,Medium,Clear the no-match search text.,Default result list and pagination return.,"24 cards, page 1 of 19.",PASS
+WEB-07,Next page,Medium,"From default list on page 1, choose Next.",Page 2 and a different first card.,"Page 2/19, first card 60 مسطر.",PASS
+WEB-08,Previous page,Medium,"On page 2, choose Previous.",Page 1 restored; first original card visible.,Page 1/19; first card دبوس وسط 60 مسطر.,PASS
+WEB-09,Availability filter off,High,Clear the Available only checkbox.,Both available and unavailable items are shown with availability labels.,"483 items, 21 pages; several cards stated unavailable.",PASS
+WEB-10,Availability filter on,High,Re-enable Available only.,Available-only list returns.,Page 1 of 19 returned.,PASS
+WEB-11,Category filter,High,Select Pens category.,All displayed products belong to Pens.,81 matches; category label اقلام on displayed cards.,PASS
+WEB-12,Price low to high,High,"Within Pens, select ascending price.",Prices on visible page are nondecreasing.,"24 prices starting 3, 4, 4, 4, 5, ... in nondecreasing order.",PASS
+WEB-13,Price high to low,High,"Within Pens, select descending price.",Prices on inspected cards are nonincreasing.,"First 12 prices 55, 48, 45, 40, 25, 20, 20, 12, 12, 12, 12, 12 EGP.",PASS
+WEB-14,Subcategory,Medium,"Within Pens, select Roto.",Only Roto subcategory entries appear.,Nine entries; all showed اقلام · روتو.,PASS
+WEB-15,Add product to inquiry list,High,Search Roto blue; click Add to list; open My requests.,"Badge 1, correct item and unit price, total EGP 5.","Badge 1; dialog showed Roto blue, qty 1, EGP 5 unit and total.",PASS
+WEB-16,Quantity and draft total,High,"In the inquiry list, increase quantity by one.","Quantity 2, estimated total EGP 10, WhatsApp draft references two units at EGP 5.","Quantity 2, total EGP 10; inspected encoded link text, correct qty and unit price; no message sent.",PASS
+WEB-17,Decrease and remove,High,Decrease quantity to 1 and then remove the item.,"Qty 1/EGP 5, then empty state and send action disabled.","Total EGP 5 after decrement; empty state, href # and aria-disabled=true after removing.",PASS
+WEB-18,Cart persistence,High,"Add Roto blue, reload page and open list.",Previously selected item remains in the same browser.,Badge 1 and matching product retained after refresh.,PASS
+WEB-19,Quantity lower boundary,High,"At quantity 1, click minus.",No zero or negative quantities; item removed.,Empty inquiry list; test basket cleared.,PASS
